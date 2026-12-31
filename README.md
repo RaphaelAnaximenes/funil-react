@@ -1,12 +1,29 @@
-# Funil em React
+# Mini CRM solar
 
-Quadro simples de oportunidades: arraste o cartão entre as etapas, busque com **Ctrl+K** e veja o que está parado há 7 dias ou mais.
+Funil, ficha do cliente, agenda e painel de uma empresa de energia solar fictícia. As telas são de vidro, sobre um céu que acompanha a hora do dia.
 
-![Quadro com quatro etapas e cartões fictícios](docs/tela.png)
+**[Abrir e usar](https://raphaelanaximenes.github.io/#crm)**
 
-É um exemplo de estudo, com empresas fictícias. Os dados ficam só no navegador.
+![Funil com cinco colunas de vidro sobre um pôr do sol](docs/tela.png)
+
+Os clientes e os valores são inventados. Nada é enviado para fora do navegador.
+
+## O que tem
+
+- Funil com arrastar e soltar
+- Ficha do cliente, que abre por cima do funil
+- Agenda e painel com os números do funil
+- Busca de cliente e de tela com `Ctrl K`
+
+## Por dentro
+
+- As regras ficam em [`src/dominio.ts`](src/dominio.ts), sem React. A tela só mostra e chama.
+- O céu é calculado em [`src/ceu.ts`](src/ceu.ts): a hora define as cores, a posição do sol e o tema claro ou escuro.
+- O vidro que entorta o fundo é um filtro SVG, em [`src/telas/Lente.tsx`](src/telas/Lente.tsx). Em navegador que não aceita, fica o vidro comum.
 
 ## Como rodar
+
+Precisa do Node.js 24 ou mais novo.
 
 ```bash
 npm install
@@ -14,10 +31,10 @@ npm run dev
 npm test
 ```
 
-## Onde olhar
+React 19, TypeScript, Vite, Motion, dnd-kit e Vitest.
 
-- [`src/funil.ts`](src/funil.ts): regras puras (mover, buscar, contar dias parados).
-- [`src/App.tsx`](src/App.tsx): a tela. O seletor de etapa em cada cartão faz o mesmo que arrastar, para quem usa teclado ou celular.
-- [`src/funil.test.tsx`](src/funil.test.tsx): testes das regras e da tela.
+## Limites
 
-React, TypeScript, Vite e Vitest. Desenvolvido com apoio de IA (Claude Code).
+Não há servidor nem login. Os dados são de exemplo e servem para mostrar a interface.
+
+Desenvolvido com apoio de IA (Claude Code).
