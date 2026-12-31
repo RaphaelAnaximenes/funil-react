@@ -1,8 +1,8 @@
 {
-  "name": "funil-react",
+  "name": "mini-crm-solar",
   "version": "1.0.0",
   "private": true,
-  "description": "Quadro de oportunidades em React, com busca e aviso de cartão parado.",
+  "description": "Mini CRM em React com funil, ficha, agenda e painel, em vidro sobre um céu que segue a hora do dia.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +10,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
+    "@fontsource-variable/instrument-sans": "^6.0.1",
+    "motion": "^15.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
