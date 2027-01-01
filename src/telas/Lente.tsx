@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 /**
  * Vidro que entorta o fundo nas bordas, como uma lente.
@@ -21,6 +21,7 @@ const mapa = (w: number, h: number) => {
 
 export function Lente({ className, children }: { className: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
+  const id = `lente${useId().replace(/\W/g, '')}`
   const [t, setT] = useState<{ w: number; h: number }>()
   useEffect(() => {
     if (!chromium || !ref.current) return
@@ -29,10 +30,10 @@ export function Lente({ className, children }: { className: string; children: Re
     return () => o.disconnect()
   }, [])
   return (
-    <div ref={ref} className={`${className} vidro`} style={t && { backdropFilter: 'url(#lente) blur(3px) saturate(1.5)' }}>
+    <div ref={ref} className={`${className} vidro`} style={t && { backdropFilter: `url(#${id}) blur(var(--embaca, 3px)) saturate(1.4)` }}>
       {t && (
         <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
-          <filter id="lente" x="0" y="0" width={t.w} height={t.h} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+          <filter id={id} x="0" y="0" width={t.w} height={t.h} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
             <feImage href={mapa(t.w, t.h)} x="0" y="0" width={t.w} height={t.h} result="mapa" />
             <feDisplacementMap in="SourceGraphic" in2="mapa" scale={-70} xChannelSelector="R" yChannelSelector="B" />
           </filter>
