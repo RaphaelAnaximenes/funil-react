@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { App } from './App'
-import { ceu, eDia } from './ceu'
-import { buscar, diasUteis, estaParado, impedimento, interesse, reduzir, resumo, sistema } from './dominio'
-import { exemplos } from './exemplos'
+import { ceu, eDia, hora, luz } from './ceu'
+import { buscar, diasUteis, estaParado, geracao, horariosLivres, impedimento, interesse, porSemana, reduzir, resumo, sistema } from './dominio'
+import { exemplos, SEMANAS_ANTIGAS, TERRENO } from './exemplos'
 
 const agora = new Date(2026, 2, 10, 12) // terça-feira
 const base = exemplos(agora)
@@ -56,6 +56,47 @@ test('o céu funciona em qualquer hora', () => {
     expect(`${c.alto}${c.meio}${c.baixo}${c.x}${c.y}`).not.toMatch(/NaN|undefined/)
   }
   expect([eDia(12), eDia(22)]).toEqual([true, false])
+})
+
+test('a geração segue o sol: nada à noite, o máximo ao meio-dia, menos 20% de perdas', () => {
+  expect(geracao(100, luz(12))).toBe(80)
+  expect(geracao(100, luz(22))).toBe(0)
+  expect(geracao(100, luz(9))).toBe(geracao(100, luz(15)))
+  expect(geracao(0, luz(12))).toBe(0)
+  expect([hora(10), hora(17.5), hora(23.99)]).toEqual(['10h', '17h30', '0h'])
+})
+
+test('a semana atual soma só os contratos do funil, e as antigas não mudam', () => {
+  const antes = porSemana(base.leads, SEMANAS_ANTIGAS, agora)
+  expect(antes.at(-1)).toBe(sistema(lead('l6')).kwp)
+  const e = reduzir(base, { tipo: 'mover', id: 'l4', etapa: 'Contratado', agora })
+  const depois = porSemana(e.leads, SEMANAS_ANTIGAS, agora)
+  expect(depois.at(-1)).toBeCloseTo(antes.at(-1)! + sistema(lead('l4')).kwp)
+  expect(depois.slice(0, -1)).toEqual(antes.slice(0, -1))
+})
+
+test('a ficha só oferece horário que dá para marcar, um por dia', () => {
+  for (const l of base.leads) {
+    const livres = horariosLivres(base, l.id, agora)
+    expect(livres).toHaveLength(3)
+    expect(new Set(livres.map((h) => h.slice(0, 10))).size).toBe(3)
+    for (const h of livres) expect(impedimento(base, l.id, h, agora)).toBeUndefined()
+  }
+})
+
+test('todo cliente tem um lugar na usina', () => {
+  expect([...TERRENO].sort()).toEqual(base.leads.map((l) => l.id).sort())
+})
+
+test('na tela: o sol anda pelo teclado e a ficha marca a visita ali mesmo', () => {
+  render(<App />)
+  const sol = screen.getByRole('slider') as HTMLInputElement
+  fireEvent.change(sol, { target: { value: '12' } })
+  fireEvent.keyDown(sol, { key: 'ArrowRight' })
+  expect(sol.getAttribute('aria-valuetext')).toMatch(/^12h30, gerando \d/)
+  fireEvent.click(screen.getByText('Teresa Quintela'))
+  fireEvent.click(screen.getAllByRole('button', { name: /^\w{3}, \d\d\/\d\d \d+h$/ })[0]!)
+  expect(screen.getByText('Desmarcar')).toBeTruthy()
 })
 
 test('na tela: Alt+seta move, Desfazer volta', () => {

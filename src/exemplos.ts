@@ -16,7 +16,14 @@ const LINHAS: Linha[] = [
   ['Davi Moreno', 'Sorocaba', 'Casa', 560, 'Site', 'Otto', 'Negociação', 6, 'Aguardando o banco liberar o crédito.'],
 ]
 
-export const CONTRATADO_POR_SEMANA = [18, 26, 21, 34, 29, 41, 38, 52, 45, 58, 63, 87]
+/** kWp de contratos antigos, que já saíram do funil. A semana atual começa em zero: só conta o que está no funil. */
+export const SEMANAS_ANTIGAS = [18, 26, 21, 34, 29, 41, 38, 52, 45, 32, 63, 0]
+
+/**
+ * Lugar de cada cliente na usina, da frente para o fundo. É fixo, para as placas não trocarem de lugar.
+ * Quem está perto de fechar fica na frente, onde a instalação aparece melhor.
+ */
+export const TERRENO = ['l8', 'l0', 'l10', 'l2', 'l4', 'l7', 'l6', 'l1', 'l9', 'l3', 'l5']
 
 export function exemplos(agora: Date): Estado {
   const ha = (dias: number, horas = 0) => new Date(agora.getTime() - dias * 86_400_000 - horas * 3_600_000).toISOString()

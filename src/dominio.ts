@@ -17,6 +17,7 @@ export type Acao =
   | { tipo: 'desmarcar'; visitaId: string; agora: Date }
   | { tipo: 'restaurar'; estado: Estado }
 
+const umaCasa = (n: number) => Math.round(n * 10) / 10
 const DIA = 86_400_000
 export const DIAS_PARADO = 7
 export const HORAS = [8, 9, 10, 11, 13, 14, 15, 16] as const
@@ -25,14 +26,20 @@ export const HORAS = [8, 9, 10, 11, 13, 14, 15, 16] as const
 const TARIFA = 0.95
 const GERACAO_POR_KWP = 125
 const PRECO_POR_KWP = 4200
+/** Parte da potência que chega à tomada, depois do calor e dos fios. */
+const APROVEITA = 0.8
 
 export function sistema(l: Pick<Lead, 'contaMensal'>) {
-  const kwp = Math.round((l.contaMensal / TARIFA / GERACAO_POR_KWP) * 10) / 10
+  const kwp = umaCasa(l.contaMensal / TARIFA / GERACAO_POR_KWP)
   const preco = Math.round((kwp * PRECO_POR_KWP) / 100) * 100
   const economiaAno = Math.round(l.contaMensal * 12 * 0.9)
-  return { kwp, preco, economiaAno, retornoAnos: Math.round((preco / economiaAno) * 10) / 10 }
+  return { kwp, preco, economiaAno, retornoAnos: umaCasa(preco / economiaAno) }
 }
 
+/** Geração do momento, em kW. Conta ilustrativa: potência instalada vezes a altura do sol (0 a 1), menos as perdas. */
+export const geracao = (kwp: number, luz: number) => umaCasa(kwp * luz * APROVEITA)
+
+export const proximaEtapa = (e: Etapa): Etapa | undefined => ETAPAS[ETAPAS.indexOf(e) + 1]
 export const diasNaEtapa = (l: Lead, agora: Date) => Math.max(0, Math.floor((agora.getTime() - Date.parse(l.mudouEm)) / DIA))
 export const estaParado = (l: Lead, agora: Date) => l.etapa !== 'Contratado' && diasNaEtapa(l, agora) >= DIAS_PARADO
 
@@ -56,6 +63,24 @@ export function impedimento(e: Estado, id: string, inicio: string, agora: Date):
   if (d <= agora) return 'Esse horário já passou'
   const ocupado = e.visitas.find((v) => v.inicio === inicio && v.leadId !== id && e.leads.find((l) => l.id === v.leadId)?.responsavel === lead.responsavel)
   return ocupado ? `${lead.responsavel} já tem visita nesse horário` : undefined
+}
+
+/** O primeiro horário possível de cada dia, para a ficha oferecer poucas opções boas. */
+export function horariosLivres(e: Estado, id: string, agora: Date, quantos = 3): string[] {
+  return diasUteis(agora).flatMap((d) => {
+    const livre = HORAS.map((h) => iso(new Date(d.getFullYear(), d.getMonth(), d.getDate(), h))).find((i) => !impedimento(e, id, i, agora))
+    return livre ? [livre] : []
+  }).slice(0, quantos)
+}
+
+/** Soma os contratos do funil às semanas antigas. A última posição é a semana atual. */
+export function porSemana(leads: Lead[], antigos: readonly number[], agora: Date): number[] {
+  const semanas = [...antigos]
+  for (const l of leads) {
+    const n = semanas.length - 1 - Math.floor(diasNaEtapa(l, agora) / 7)
+    if (l.etapa === 'Contratado' && n >= 0) semanas[n] = umaCasa(semanas[n]! + sistema(l).kwp)
+  }
+  return semanas
 }
 
 export function reduzir(e: Estado, a: Acao): Estado {
@@ -93,7 +118,7 @@ export function resumo(leads: Lead[]) {
   const contratados = leads.filter((l) => l.etapa === 'Contratado')
   const soma = (ls: Lead[], f: (l: Lead) => number) => ls.reduce((s, l) => s + f(l), 0)
   return {
-    kwp: Math.round(soma(contratados, (l) => sistema(l).kwp) * 10) / 10,
+    kwp: umaCasa(soma(contratados, (l) => sistema(l).kwp)),
     economia: soma(contratados, (l) => sistema(l).economiaAno),
     aberto: soma(leads.filter((l) => l.etapa !== 'Contratado'), (l) => sistema(l).preco),
     etapas: ETAPAS.map((etapa) => {
@@ -107,7 +132,7 @@ export const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency
 export const numero = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 const p2 = (n: number) => String(n).padStart(2, '0')
 export const iso = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:00`
-export const quando = (i: string) => new Date(i).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: 'numeric' }).replace('.', '') + 'h'
+export const quando = (i: string) => `${new Date(i).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '')}, ${new Date(i).getHours()}h`
 
 /** Próximos cinco dias úteis, começando hoje. */
 export function diasUteis(agora: Date): Date[] {
